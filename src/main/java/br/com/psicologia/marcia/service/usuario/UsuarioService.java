@@ -3,21 +3,18 @@ package br.com.psicologia.marcia.service.usuario;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import br.com.psicologia.marcia.DTO.autenticacao.AccessUserManagerRecord;
 import br.com.psicologia.marcia.model.Usuario;
 import br.com.psicologia.marcia.repository.usuario.UsuarioRepository;
 import br.com.psicologia.marcia.security.TokenService;
 import br.com.psicologia.marcia.security.TokenStore;
-import br.com.psicologia.marcia.service.error.MessageError;
+import br.com.psicologia.marcia.security.BloqueioSessaoPorUsuario;
 
-@Configuration
 @Service
 public class UsuarioService implements UserDetailsService {
 
@@ -33,11 +30,8 @@ public class UsuarioService implements UserDetailsService {
     @Autowired
     private TokenService tokenService;
 
-    @Autowired
-    private MessageError messageError;
 
 
-    private AccessUserManagerRecord login;
 
     /**
      * Motivos que podem ser informados pelo solicitante.
@@ -82,20 +76,15 @@ public class UsuarioService implements UserDetailsService {
      */
     @Override
     public UserDetails loadUserByUsername(String username) {
-        System.out.println("LOGIN RECEBIDO: " + username);
 
 
         UserDetails findBylogin =
                 usuarioRepository.findBylogin(username);
 
         if (findBylogin == null) {
-            System.out.println("Usuário inexistente (UserDetails)");
-            messageError.setMessage("usuario_inexiste");
 
             throw new UsernameNotFoundException(
-                    "Entrando em Exception -> "
-                    + "HttpRequestMethodNotSupportedException: "
-                    + username
+                    "Credenciais inválidas."
             );
         }
 
@@ -103,12 +92,6 @@ public class UsuarioService implements UserDetailsService {
     }
 
 
-    /**
-     * @return true quando o login NÃO está cadastrado.
-     */
-    public boolean validacaoDeLogin(String login) {
-        return !usuarioRepository.existsByLogin(login);
-    }
 
     /**
      * Mantém compatibilidade com chamadas que não informam motivo.
@@ -149,7 +132,7 @@ public class UsuarioService implements UserDetailsService {
          * Impede a criação de uma nova sessão por esse fluxo
          * enquanto o encerramento atual está sendo processado.
          */
-        synchronized (TokenStore.class) {
+        synchronized (BloqueioSessaoPorUsuario.obter(dadosToken.login())) {
             TokenStore.SessaoRegistrada sessao =
                     TokenStore.obterSessao(
                             dadosToken.login(),
@@ -207,9 +190,5 @@ public class UsuarioService implements UserDetailsService {
         }
     }
 
-    AccessUserManagerRecord conversorStringParaAccessUserManagerRecord(
-            String login) {
-        return new AccessUserManagerRecord(login);
-    }
 
 }

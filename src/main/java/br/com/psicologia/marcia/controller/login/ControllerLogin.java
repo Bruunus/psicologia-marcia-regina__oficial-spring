@@ -21,6 +21,7 @@ import br.com.psicologia.marcia.model.Usuario;
 import br.com.psicologia.marcia.security.JwtCookieService;
 import br.com.psicologia.marcia.security.TokenService;
 import br.com.psicologia.marcia.security.TokenStore;
+import br.com.psicologia.marcia.security.BloqueioSessaoPorUsuario;
 import br.com.psicologia.marcia.service.usuario.AuditoriaDeSessaoDeUsuarioService;
 import br.com.psicologia.marcia.service.usuario.UsuarioService;
 import br.com.psicologia.marcia.service.usuario.UsuarioService.MotivoLogout;
@@ -64,12 +65,6 @@ public class ControllerLogin {
             HttpServletRequest request) {
 
         try {
-            if (usuarioService.validacaoDeLogin(dados.getLogin())) {
-                return ResponseEntity
-                        .status(HttpStatus.UNAUTHORIZED)
-                        .body("usuario_inexistente");
-            }
-
             var autenticacaoToken =
                     new UsernamePasswordAuthenticationToken(
                             dados.getLogin(),
@@ -89,7 +84,7 @@ public class ControllerLogin {
              * simultaneamente a verificação e o registro da sessão
              * nesta instância da aplicação.
              */
-            synchronized (TokenStore.class) {
+            synchronized (BloqueioSessaoPorUsuario.obter(login)) {
                 if (tokenStore.usuarioJaLogado(login)) {
                     return ResponseEntity
                             .status(HttpStatus.CONFLICT)
@@ -119,15 +114,10 @@ public class ControllerLogin {
                         .body(respostaSessao);
             }
 
-        } catch (DisabledException e) {
+        } catch (DisabledException | BadCredentialsException e) {
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
-                    .body("usuario_inativo_ou_pendente");
-
-        } catch (BadCredentialsException e) {
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body("senha_incorreta");
+                    .body("credenciais_invalidas");
 
         } catch (Exception e) {
             e.printStackTrace();

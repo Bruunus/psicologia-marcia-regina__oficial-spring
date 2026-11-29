@@ -79,5 +79,28 @@ public interface AuditoriaDeSessaoDeUsuarioRepository
     /**
      * Verifica se o usuário possui alguma sessão ativa.
      */
+
+    /**
+     * Reconcilia auditorias de execuções anteriores.
+     *
+     * Preserva registros iniciados após o início da instância atual.
+     * Deve ser usado somente quando houver uma instância ativa
+     * da aplicação conectada ao banco de dados.
+     */
+    @Modifying
+    @Transactional
+    @Query("""
+        UPDATE AuditoriaDeSessaoDeUsuario s
+        SET s.dataLogout = :momento,
+            s.status = 'ENCERRADA',
+            s.motivoLogout = 'RECONCILIACAO_NO_REINICIO'
+        WHERE s.status = 'ATIVA'
+          AND s.dataLogin < :limite
+        """)
+    int encerrarAuditoriasDeExecucoesAnteriores(
+            @Param("limite") LocalDateTime limite,
+            @Param("momento") LocalDateTime momento
+    );
+
     boolean existsByLoginAndStatus(String login, String status);
 }

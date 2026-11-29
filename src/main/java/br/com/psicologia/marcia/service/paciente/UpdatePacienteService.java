@@ -1,6 +1,7 @@
 package br.com.psicologia.marcia.service.paciente;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import br.com.psicologia.marcia.service.atendimento.AtendimentoInicioService;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,7 +69,9 @@ public class UpdatePacienteService {
 		Atendimento pre_atendimento = atendimentoRepository
                 .findFirstByPaciente_IdOrderByIdDesc(paciente.getId())
                 .orElseGet(Atendimento::new);
-		pre_atendimento.setDataUltimoAtendimento(LocalDate.now());
+		pre_atendimento.setDataUltimoAtendimento(
+            LocalDate.now(ZoneId.of("America/Sao_Paulo"))
+        );
 		pre_atendimento.setPaciente(paciente);
 		
 		

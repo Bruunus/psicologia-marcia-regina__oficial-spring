@@ -25,14 +25,6 @@ public class TokenStore {
     }
 
     /**
-     * Mantido para compatibilidade com chamadas existentes.
-     * O fluxo de login será atualizado para informar a auditoria.
-     */
-    public static void adicionarToken(String login, String token) {
-        sessoes.put(login, new SessaoRegistrada(token, null));
-    }
-
-    /**
      * Registra o token associado ao ID da auditoria de login.
      */
     public static void adicionarToken(
@@ -58,14 +50,6 @@ public class TokenStore {
                 login,
                 new SessaoRegistrada(token, auditoriaId)
         );
-    }
-
-    /**
-     * Mantido para compatibilidade com chamadas existentes.
-     * Remove a sessão independentemente do token registrado.
-     */
-    public static void removerToken(String login) {
-        sessoes.remove(login);
     }
 
     /**
@@ -127,6 +111,14 @@ public class TokenStore {
     /**
      * Verifica se existe uma sessão com token válido para o usuário.
      */
+    /**
+     * Fornece uma cópia das sessões para a limpeza automática.
+     * Alterações posteriores não modificam esta cópia.
+     */
+    static Map<String, SessaoRegistrada> snapshotSessoes() {
+        return Map.copyOf(sessoes);
+    }
+
     public boolean usuarioJaLogado(String login) {
         SessaoRegistrada sessao = sessoes.get(login);
 

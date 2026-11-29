@@ -8,6 +8,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.psicologia.marcia.security.TokenStore;
+import br.com.psicologia.marcia.security.BloqueioSessaoPorUsuario;
 
 @Service
 public class InvalidacaoSessaoUsuarioService {
@@ -46,7 +47,7 @@ public class InvalidacaoSessaoUsuarioService {
             );
         }
 
-        synchronized (TokenStore.class) {
+        synchronized (BloqueioSessaoPorUsuario.obter(login)) {
             TokenStore.SessaoRegistrada sessao =
                     TokenStore.obterSessaoPorLogin(login);
 
@@ -95,7 +96,7 @@ public class InvalidacaoSessaoUsuarioService {
             return;
         }
 
-        synchronized (TokenStore.class) {
+        synchronized (BloqueioSessaoPorUsuario.obter(login)) {
             TokenStore.SessaoRegistrada sessao =
                     TokenStore.obterSessao(login, token);
 

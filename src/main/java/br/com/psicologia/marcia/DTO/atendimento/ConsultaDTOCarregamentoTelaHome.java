@@ -1,6 +1,7 @@
 package br.com.psicologia.marcia.DTO.atendimento;
 
 import java.time.LocalDate;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 import br.com.psicologia.marcia.model.enums.Perfil;
 
@@ -32,6 +33,7 @@ public class ConsultaDTOCarregamentoTelaHome {
         this.atendimentoIniciado = atendimentoIniciado;
     }
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     public LocalDate getDataUltimoAtendimento() {
         return dataUltimoAtendimento;
     }

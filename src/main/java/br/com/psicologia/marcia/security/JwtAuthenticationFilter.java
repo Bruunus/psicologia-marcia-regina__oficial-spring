@@ -70,17 +70,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String uri = request.getRequestURI();
         String token = recuperarToken(request);
 
-        System.out.println(
-                "[DEBUG] URI interceptada: " + uri
-                + " - Método: " + request.getMethod()
-        );
 
         // Ignora qualquer rota que NÃO seja da API.
         if (!uri.startsWith("/api")) {
-            System.out.println(
-                    "[INTERCEPTOR] Ignorando rota do frontend/estático: "
-                    + uri
-            );
 
             filterChain.doFilter(request, response);
             return;
@@ -97,10 +89,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || uri.equals("/api/usuarios/redefinicoes-senha/validar-token")
                 || uri.equals("/api/usuarios/redefinicoes-senha/confirmar")) {
 
-            System.out.println(
-                    "[INTERCEPTOR] Ignorando requisição pública da API: "
-                    + uri
-            );
 
             filterChain.doFilter(request, response);
             return;
@@ -182,7 +170,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             SecurityContextHolder.getContext().setAuthentication(auth);
 
-            System.out.println("Usuário autenticado via JWT: " + login);
 
         } catch (UsernameNotFoundException e) {
             responderErro(
