@@ -2,6 +2,7 @@ package br.com.psicologia.marcia.service.paciente;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.com.psicologia.marcia.DTO.paciente.PacienteRecord;
 import br.com.psicologia.marcia.model.Atendimento;
@@ -21,6 +22,10 @@ public class CreatePacienteService {
 	
 	@Autowired
 	private PacienteValidationService pacienteValidationService;
+
+    @Autowired
+    private CadastroPacienteValidationService cadastroPacienteValidationService;
+
 	
 	@Autowired
 	private CreatePacienteRepository createPacienteRepository;
@@ -36,12 +41,23 @@ public class CreatePacienteService {
 
 	
 	
+	@Transactional
 	public Integer cadastrarPaciente(PacienteRecord pacienteRecord) {
+
+        cadastroPacienteValidationService.validarEstrutura(pacienteRecord);
+        cadastroPacienteValidationService.validarLimites(pacienteRecord);
+        cadastroPacienteValidationService.validarFormatos(pacienteRecord);
+        cadastroPacienteValidationService.validarDatasENumeros(pacienteRecord);
+        cadastroPacienteValidationService.validarObrigatoriedadeCondicional(pacienteRecord);
+        cadastroPacienteValidationService.validarCamposObrigatorios(pacienteRecord);
+
 		
-		System.out.println("Antes de enviar o nome: "+pacienteRecord.nomeCompleto());
 		
-		Integer response = 
-				pacienteValidationService.validacaoNaoPodeSerIgual(pacienteRecord.cpf());
+		String cpfNormalizado =
+                PacienteValidationService.normalizarCpf(pacienteRecord.cpf());
+
+        Integer response = 
+				pacienteValidationService.validacaoNaoPodeSerIgual(cpfNormalizado);
 		
 //		pacienteValidationService = new PacienteValidationService();		 
 		if(response != 200) {
@@ -50,22 +66,22 @@ public class CreatePacienteService {
 			 
 			Paciente paciente = new Paciente();				
 			
-			paciente.setNomeCompleto(pacienteRecord.nomeCompleto());
-			paciente.setResponsavel(pacienteRecord.responsavel());
-			paciente.setCpf(pacienteRecord.cpf());
-			paciente.setRg(pacienteRecord.rg());
-			paciente.setOrgaoSsp(pacienteRecord.orgaoSsp());
-			paciente.setEmail(pacienteRecord.email());
-			paciente.setTelefone(pacienteRecord.telefone());
-			paciente.setTelefoneContato(pacienteRecord.telefoneContato());
-			paciente.setNomeDoContato(pacienteRecord.nomeDoContato());
+			paciente.setNomeCompleto(normalizarTexto(pacienteRecord.nomeCompleto()));
+			paciente.setResponsavel(normalizarTexto(pacienteRecord.responsavel()));
+			paciente.setCpf(cpfNormalizado);
+			paciente.setRg(normalizarTexto(pacienteRecord.rg()));
+			paciente.setOrgaoSsp(normalizarTexto(pacienteRecord.orgaoSsp()));
+			paciente.setEmail(normalizarTexto(pacienteRecord.email()));
+			paciente.setTelefone(normalizarTexto(pacienteRecord.telefone()));
+			paciente.setTelefoneContato(normalizarTexto(pacienteRecord.telefoneContato()));
+			paciente.setNomeDoContato(normalizarTexto(pacienteRecord.nomeDoContato()));
 			paciente.setIdade(pacienteRecord.idade());
 			paciente.setDataNascimento(pacienteRecord.dataNascimento());
-			paciente.setEstadoCivil(pacienteRecord.estadoCivil());
+			paciente.setEstadoCivil(normalizarTexto(pacienteRecord.estadoCivil()));
 			paciente.setFilhos(pacienteRecord.filhos());
 			paciente.setQtdFilhos(pacienteRecord.qtdFilhos());
-			paciente.setGrauEscolaridade(pacienteRecord.grauEscolaridade());
-			paciente.setProfissao(pacienteRecord.profissao());
+			paciente.setGrauEscolaridade(normalizarTexto(pacienteRecord.grauEscolaridade()));
+			paciente.setProfissao(normalizarTexto(pacienteRecord.profissao()));
 			paciente.setStatusPaciente(StatusPaciente.ATIVADO);
 			paciente.setDataCadastro(LocalDate.now());
 			paciente.setPerfil(pacienteRecord.perfil());
@@ -81,13 +97,13 @@ public class CreatePacienteService {
 //					if (pacienteRecord.endereco() != null) {
 			Endereco endereco = new Endereco();
 			
-            endereco.setLogradouro(pacienteRecord.endereco().logradouro());
-            endereco.setNumero(pacienteRecord.endereco().numero());
-            endereco.setComplemento(pacienteRecord.endereco().complemento());
-            endereco.setBairro(pacienteRecord.endereco().bairro());
-            endereco.setCidade(pacienteRecord.endereco().cidade());
-            endereco.setUf(pacienteRecord.endereco().uf());
-            endereco.setCep(pacienteRecord.endereco().cep());
+            endereco.setLogradouro(normalizarTexto(pacienteRecord.endereco().logradouro()));
+            endereco.setNumero(normalizarTexto(pacienteRecord.endereco().numero()));
+            endereco.setComplemento(normalizarTexto(pacienteRecord.endereco().complemento()));
+            endereco.setBairro(normalizarTexto(pacienteRecord.endereco().bairro()));
+            endereco.setCidade(normalizarTexto(pacienteRecord.endereco().cidade()));
+            endereco.setUf(normalizarTexto(pacienteRecord.endereco().uf()));
+            endereco.setCep(normalizarTexto(pacienteRecord.endereco().cep()));
 //		                endereco.setPaciente(pacienteRecord.endereco().pacienteRecord());
  
 			Queixa queixa = new Queixa();
@@ -110,7 +126,6 @@ public class CreatePacienteService {
 			pre_atendimento = atendimentoRepository.save(pre_atendimento);
 			
 			
-			System.out.println("Cadastro realizado com sucesso no servidor!");
 			return 200;
 			
 					
@@ -127,4 +142,8 @@ public class CreatePacienteService {
 		 
  
 
+
+    private String normalizarTexto(String valor) {
+        return valor == null ? null : valor.strip();
+    }
 }

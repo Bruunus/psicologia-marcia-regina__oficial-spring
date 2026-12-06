@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.psicologia.marcia.DTO.paciente.PacienteUpdateRecord;
 import br.com.psicologia.marcia.error.ApiErrorResponse;
+import br.com.psicologia.marcia.error.ApiNegocioException;
+import br.com.psicologia.marcia.service.paciente.PacienteValidationService;
 import br.com.psicologia.marcia.service.paciente.UpdatePacienteService;
 import jakarta.validation.Valid;
 
@@ -54,7 +56,18 @@ public class UpdateControllerPaciente {
 
             return ResponseEntity.ok(pacienteAtualizado);
 
+        } catch (ApiNegocioException e) {
+            throw e;
         } catch (Exception e) {
+
+            if (PacienteValidationService.violacaoUnicidadeCpf(e)) {
+                throw new ApiNegocioException(
+                    HttpStatus.CONFLICT,
+                    "cpf_ja_cadastrado",
+                    "CPF já cadastrado no sistema."
+                );
+            }
+
 
             logger.error(
                     "Falha interna ao atualizar os dados do paciente.",

@@ -50,7 +50,11 @@ public class UpdatePacienteService {
 	
 		paciente.setNomeCompleto(pacienteUpdateRecord.nomeCompleto());
 		paciente.setResponsavel(pacienteUpdateRecord.responsavel());
-		paciente.setCpf(pacienteUpdateRecord.cpf());
+		paciente.setCpf(
+            PacienteValidationService.normalizarCpf(
+                pacienteUpdateRecord.cpf()
+            )
+        );
 		paciente.setRg(pacienteUpdateRecord.rg());
 		paciente.setOrgaoSsp(pacienteUpdateRecord.orgaoSsp());
 		paciente.setEmail(pacienteUpdateRecord.email());
