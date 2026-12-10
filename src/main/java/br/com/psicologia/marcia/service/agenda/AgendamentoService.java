@@ -944,6 +944,40 @@ public class AgendamentoService {
             + " consulta(s) agendada(s) com sucesso.";
     }
 
+    private void validarDataEHorarioAgendamento(
+        LocalDate dataAgendamento,
+        LocalTime horario
+    ) {
+        ZoneId fusoHorario =
+            ZoneId.of("America/Sao_Paulo");
+
+        java.time.ZonedDateTime agora =
+            java.time.ZonedDateTime.now(fusoHorario);
+
+        LocalDate dataAtual =
+            agora.toLocalDate();
+
+        LocalTime horarioAtual =
+            agora.toLocalTime()
+                .withSecond(0)
+                .withNano(0);
+
+        if (dataAgendamento.isBefore(dataAtual)) {
+            throw new IllegalArgumentException(
+                "Não é possível agendar em data anterior a data atual."
+            );
+        }
+
+        if (
+            dataAgendamento.equals(dataAtual)
+                && horario.isBefore(horarioAtual)
+        ) {
+            throw new IllegalArgumentException(
+                "Não é possível agendar em horário anterior ao horário atual."
+            );
+        }
+    }
+
     private void validarCamposObrigatoriosOrcamento(
         AgendamentoOrcamentoRequest request
     ) {
@@ -965,6 +999,14 @@ public class AgendamentoService {
         }
 
         if (
+            request.getNomePessoa().trim().length() > 150
+        ) {
+            throw new IllegalArgumentException(
+                "O nome da pessoa deve possuir no máximo 150 caracteres."
+            );
+        }
+
+        if (
             request.getDataAgendamento()
                 == null
         ) {
@@ -978,6 +1020,11 @@ public class AgendamentoService {
                 "O horário do agendamento é obrigatório."
             );
         }
+
+        validarDataEHorarioAgendamento(
+            request.getDataAgendamento(),
+            request.getHorario()
+        );
     }
 
     private void validarCamposObrigatoriosConsulta(
@@ -1009,6 +1056,11 @@ public class AgendamentoService {
                 "O horário da consulta é obrigatório."
             );
         }
+
+        validarDataEHorarioAgendamento(
+            request.getDataAgendamento(),
+            request.getHorario()
+        );
 
         TipoRecorrencia tipoRecorrencia =
             normalizarTipoRecorrencia(
