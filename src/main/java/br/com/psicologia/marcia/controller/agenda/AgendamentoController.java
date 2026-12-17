@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 import org.springframework.http.HttpStatus;
+import br.com.psicologia.marcia.error.ApiErrorResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -239,9 +240,10 @@ public class AgendamentoController {
             return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(
-                    Map.of(
-                        "mensagem",
-                        exception.getMessage()
+                    ApiErrorResponse.criar(
+                        HttpStatus.NOT_FOUND,
+                        "agendamento_nao_encontrado",
+                        "Agendamento não encontrado."
                     )
                 );
 
@@ -272,9 +274,10 @@ public class AgendamentoController {
             return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(
-                    Map.of(
-                        "mensagem",
-                        exception.getMessage()
+                    ApiErrorResponse.criar(
+                        HttpStatus.NOT_FOUND,
+                        "agendamento_nao_encontrado",
+                        "Agendamento não encontrado."
                     )
                 );
 
@@ -308,16 +311,17 @@ public class AgendamentoController {
         return ResponseEntity.ok(response);
     }
 
-    private ResponseEntity<Map<String, String>>
+    private ResponseEntity<ApiErrorResponse>
         criarRespostaErro(
             IllegalArgumentException exception
         ) {
         return ResponseEntity
             .badRequest()
             .body(
-                Map.of(
-                    "mensagem",
-                    exception.getMessage()
+                ApiErrorResponse.criar(
+                    HttpStatus.BAD_REQUEST,
+                    "dados_invalidos_agendamento",
+                    "Os dados do agendamento são inválidos. Verifique as informações."
                 )
             );
     }

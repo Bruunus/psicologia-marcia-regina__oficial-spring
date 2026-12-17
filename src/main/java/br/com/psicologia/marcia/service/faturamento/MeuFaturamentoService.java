@@ -2,7 +2,9 @@ package br.com.psicologia.marcia.service.faturamento;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,117 +12,120 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.psicologia.marcia.DTO.faturamento.ListarMeuFaturamentoRequest;
 import br.com.psicologia.marcia.DTO.faturamento.MeuFaturamentoPacienteResponse;
 import br.com.psicologia.marcia.DTO.faturamento.MeuFaturamentoResponse;
-import br.com.psicologia.marcia.model.Paciente;
 import br.com.psicologia.marcia.model.enums.StatusDelete;
 import br.com.psicologia.marcia.model.enums.StatusPagamento;
-import br.com.psicologia.marcia.repository.acompanhamento.AcompanhamentoPacienteRepository;
-import br.com.psicologia.marcia.repository.financeiro.PagamentoPacienteRepository;
-import br.com.psicologia.marcia.repository.paciente.ReadPacienteRepository;
-import br.com.psicologia.marcia.repository.relatorio.psicologico.RelatorioPsicologicoRepository;
+import br.com.psicologia.marcia.repository.faturamento.MeuFaturamentoRepository;
+import br.com.psicologia.marcia.repository.faturamento.MeuFaturamentoRepository.ContagemPorPaciente;
+import br.com.psicologia.marcia.repository.faturamento.MeuFaturamentoRepository.RendimentoPorPaciente;
 
 @Service
 public class MeuFaturamentoService {
 
-    private final ReadPacienteRepository readPacienteRepository;
-    private final PagamentoPacienteRepository pagamentoPacienteRepository;
-    private final AcompanhamentoPacienteRepository acompanhamentoPacienteRepository;
-    private final RelatorioPsicologicoRepository relatorioPsicologicoRepository;
+    private final MeuFaturamentoRepository repository;
 
     public MeuFaturamentoService(
-            ReadPacienteRepository readPacienteRepository,
-            PagamentoPacienteRepository pagamentoPacienteRepository,
-            AcompanhamentoPacienteRepository acompanhamentoPacienteRepository,
-            RelatorioPsicologicoRepository relatorioPsicologicoRepository
+            MeuFaturamentoRepository repository
     ) {
-        this.readPacienteRepository = readPacienteRepository;
-        this.pagamentoPacienteRepository = pagamentoPacienteRepository;
-        this.acompanhamentoPacienteRepository =
-                acompanhamentoPacienteRepository;
-        this.relatorioPsicologicoRepository =
-                relatorioPsicologicoRepository;
+        this.repository = repository;
     }
 
     @Transactional(readOnly = true)
     public MeuFaturamentoResponse listar(
             ListarMeuFaturamentoRequest request
     ) {
+
         String nomePaciente = request == null
                 ? ""
                 : normalizarNome(request.getNomePaciente());
 
-        List<Paciente> pacientes;
+        List<RendimentoPorPaciente> rendimentos =
+                repository.listarRendimentos(
+                        nomePaciente,
+                        StatusPagamento.EM_ABERTO,
+                        StatusDelete.NAO_DELETADO
+                );
 
-        if (nomePaciente.isEmpty()) {
-            pacientes = readPacienteRepository
-                    .findAllByOrderByNomeCompletoAsc();
-        } else {
-            pacientes = readPacienteRepository
-                    .findByNomeCompletoContainingIgnoreCaseOrderByNomeCompletoAsc(
-                            nomePaciente
-                    );
+        if (rendimentos.isEmpty()) {
+            return new MeuFaturamentoResponse(
+                    List.of(),
+                    0L,
+                    0L,
+                    0L,
+                    BigDecimal.ZERO
+            );
         }
 
+        List<Long> pacienteIds = rendimentos.stream()
+                .map(RendimentoPorPaciente::getPacienteId)
+                .toList();
+
+        Map<Long, Long> consultas = mapearContagens(
+                repository.listarConsultas(
+                        pacienteIds,
+                        StatusDelete.NAO_DELETADO
+                )
+        );
+
+        Map<Long, Long> acompanhamentos = mapearContagens(
+                repository.listarAcompanhamentos(
+                        pacienteIds,
+                        StatusDelete.NAO_DELETADO
+                )
+        );
+
+        Map<Long, Long> relatorios = mapearContagens(
+                repository.listarRelatorios(pacienteIds)
+        );
+
         List<MeuFaturamentoPacienteResponse> linhas =
-                new ArrayList<>();
+                new ArrayList<>(rendimentos.size());
 
         long totalConsultas = 0L;
         long totalAcompanhamentos = 0L;
         long totalRelatorios = 0L;
+
         BigDecimal rendimentoTotal = BigDecimal.ZERO;
 
-        for (Paciente paciente : pacientes) {
+        for (RendimentoPorPaciente item : rendimentos) {
+
+            Long pacienteId = item.getPacienteId();
+
             Long consultasRealizadas =
-                    pagamentoPacienteRepository.somarConsultasRealizadas(
-                            paciente.getId(),
-                            StatusDelete.NAO_DELETADO
-                    );
+                    consultas.getOrDefault(pacienteId, 0L);
 
             Long acompanhamentosRealizados =
-                    acompanhamentoPacienteRepository
-                            .countByPacienteIdAndPacienteAusenteFalseAndStatusDelete(
-                                    paciente.getId(),
-                                    StatusDelete.NAO_DELETADO
-                            );
+                    acompanhamentos.getOrDefault(pacienteId, 0L);
 
             Long relatoriosGerados =
-                    relatorioPsicologicoRepository.countByPacienteId(
-                            paciente.getId()
+                    relatorios.getOrDefault(pacienteId, 0L);
+
+            BigDecimal rendimento = item.getRendimento();
+
+            StatusPagamento status =
+                    item.getPagamentosEmAberto() != null
+                    && item.getPagamentosEmAberto() > 0
+                            ? StatusPagamento.EM_ABERTO
+                            : StatusPagamento.PAGO;
+
+            MeuFaturamentoPacienteResponse linha =
+                    new MeuFaturamentoPacienteResponse(
+                            pacienteId,
+                            item.getPaciente(),
+                            consultasRealizadas,
+                            acompanhamentosRealizados,
+                            relatoriosGerados,
+                            rendimento
                     );
 
-            BigDecimal rendimento =
-                    pagamentoPacienteRepository.somarRendimentoPago(
-                            paciente.getId(),
-                            StatusPagamento.PAGO,
-                            StatusDelete.NAO_DELETADO
-                    );
+            linha.setStatus(status);
 
-            consultasRealizadas = valorOuZero(consultasRealizadas);
-            acompanhamentosRealizados =
-                    valorOuZero(acompanhamentosRealizados);
-            relatoriosGerados = valorOuZero(relatoriosGerados);
-            rendimento = valorOuZero(rendimento);
+            linhas.add(linha);
 
-            /*
-             * Pacientes sem rendimento pago não serão carregados na tabela.
-             * Somente valores maiores que zero são incluídos na resposta.
-             */
-            if (rendimento.compareTo(BigDecimal.ZERO) > 0) {
-                linhas.add(
-                        new MeuFaturamentoPacienteResponse(
-                                paciente.getId(),
-                                paciente.getNomeCompleto(),
-                                consultasRealizadas,
-                                acompanhamentosRealizados,
-                                relatoriosGerados,
-                                rendimento
-                        )
-                );
+            totalConsultas += consultasRealizadas;
+            totalAcompanhamentos += acompanhamentosRealizados;
+            totalRelatorios += relatoriosGerados;
 
-                totalConsultas += consultasRealizadas;
-                totalAcompanhamentos += acompanhamentosRealizados;
-                totalRelatorios += relatoriosGerados;
-                rendimentoTotal = rendimentoTotal.add(rendimento);
-            }
+            rendimentoTotal = rendimentoTotal.add(rendimento);
         }
 
         return new MeuFaturamentoResponse(
@@ -132,19 +137,27 @@ public class MeuFaturamentoService {
         );
     }
 
-    private String normalizarNome(String nomePaciente) {
-        if (nomePaciente == null) {
-            return "";
+    private Map<Long, Long> mapearContagens(
+            List<ContagemPorPaciente> registros
+    ) {
+        Map<Long, Long> resultado = new HashMap<>();
+
+        for (ContagemPorPaciente registro : registros) {
+
+            Long quantidade = registro.getQuantidade();
+
+            resultado.put(
+                    registro.getPacienteId(),
+                    quantidade == null ? 0L : quantidade
+            );
         }
 
-        return nomePaciente.trim();
+        return resultado;
     }
 
-    private Long valorOuZero(Long valor) {
-        return valor == null ? 0L : valor;
-    }
-
-    private BigDecimal valorOuZero(BigDecimal valor) {
-        return valor == null ? BigDecimal.ZERO : valor;
+    private String normalizarNome(String nomePaciente) {
+        return nomePaciente == null
+                ? ""
+                : nomePaciente.trim();
     }
 }

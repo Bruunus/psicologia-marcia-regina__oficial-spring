@@ -2,6 +2,8 @@ package br.com.psicologia.marcia.DTO.faturamento;
 
 import java.math.BigDecimal;
 
+import br.com.psicologia.marcia.model.enums.StatusPagamento;
+
 public class MeuFaturamentoPacienteResponse {
 
     private Long pacienteId;
@@ -10,6 +12,7 @@ public class MeuFaturamentoPacienteResponse {
     private Long acompanhamentosRealizados;
     private Long relatoriosGerados;
     private BigDecimal rendimento;
+    private StatusPagamento status;
 
     public MeuFaturamentoPacienteResponse() {
     }
@@ -76,5 +79,13 @@ public class MeuFaturamentoPacienteResponse {
 
     public void setRendimento(BigDecimal rendimento) {
         this.rendimento = rendimento;
+    }
+
+    public StatusPagamento getStatus() {
+        return status;
+    }
+
+    public void setStatus(StatusPagamento status) {
+        this.status = status;
     }
 }
