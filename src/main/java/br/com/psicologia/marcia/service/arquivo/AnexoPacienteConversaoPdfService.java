@@ -8,6 +8,9 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.stream.Stream;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Semaphore;
+import org.springframework.http.HttpStatus;
+import br.com.psicologia.marcia.error.ApiNegocioException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +25,11 @@ public class AnexoPacienteConversaoPdfService {
             );
 
     private static final long TEMPO_LIMITE_SEGUNDOS = 60;
+
+    private static final int MAX_CONVERSOES_SIMULTANEAS = 2;
+
+    private final Semaphore vagasConversao =
+            new Semaphore(MAX_CONVERSOES_SIMULTANEAS);
 
     private static final long TAMANHO_MAXIMO_DOCX =
             10L * 1024L * 1024L;
@@ -38,6 +46,23 @@ public class AnexoPacienteConversaoPdfService {
      * Retorna os bytes do PDF convertido.
      */
     public byte[] converterDocxParaPdf(byte[] conteudoDocx) {
+
+        if (!vagasConversao.tryAcquire()) {
+            throw new ApiNegocioException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "conversao_docx_ocupada",
+                    "O serviço de visualização está ocupado. Tente novamente."
+            );
+        }
+
+        try {
+            return executarConversao(conteudoDocx);
+        } finally {
+            vagasConversao.release();
+        }
+    }
+
+    private byte[] executarConversao(byte[] conteudoDocx) {
 
         if (
                 conteudoDocx == null

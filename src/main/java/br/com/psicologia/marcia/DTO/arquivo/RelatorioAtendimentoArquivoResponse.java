@@ -7,7 +7,6 @@ public record RelatorioAtendimentoArquivoResponse(
         LocalDateTime dataAcompanhamento,
         String dataAcompanhamentoFormatada,
         String horaAcompanhamentoFormatada,
-        String sigiloEtico,
         String acompanhamento
 ) {
 }

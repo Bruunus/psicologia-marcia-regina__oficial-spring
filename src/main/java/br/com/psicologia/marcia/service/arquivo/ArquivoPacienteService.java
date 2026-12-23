@@ -152,7 +152,6 @@ public class ArquivoPacienteService {
                                         acompanhamento.getDataAcompanhamento(),
                                         acompanhamento.getDataAcompanhamentoFormatada(),
                                         acompanhamento.getHoraAcompanhamentoFormatada(),
-                                        acompanhamento.getSigiloEtico(),
                                         acompanhamento.getAcompanhamento()
                                 )
                         )
